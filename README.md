@@ -97,7 +97,7 @@ Web, with the Vercel project root set to `web`:
 
 In Supabase, open **Authentication → URL Configuration**. Set the site URL to the Vercel origin. Add `https://<name>.vercel.app/**` to the redirect URLs, and keep the localhost entries used for development.
 
-API on Render: apply `render.yaml` from the repository root. The service builds `api/Dockerfile`, listens on `0.0.0.0` and `PORT`, and checks `/health`. Set:
+API on Render: apply `render.yaml` from the repository root. Leave the service root empty, set the Dockerfile path to `Dockerfile`, and set the Docker build context to `.`. The image listens on `0.0.0.0` and `PORT`, and Render checks `/health`. Set:
 
 - `DATABASE_URL` to the session-pooler URI
 - `SUPABASE_URL`
