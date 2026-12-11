@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 .env.local
 web/.env.local
 api/.venv/

@@ -74,25 +74,40 @@ Tools: `create_expense`, `bulk_create_expenses`, `list_expenses`, `get_expense`,
 
 On Team and Enterprise plans the same connector token is shared by the organization. It acts as the workspace owner, not as each individual member. Use one ExpensePilot workspace per connector.
 
+## Production database
+
+Render and Railway reach the internet over IPv4. Supabase's direct connection (`db.<project-ref>.supabase.co`) is IPv6 unless the project has the paid IPv4 add-on, so those hosts cannot use it. Use the shared pooler in session mode instead.
+
+In the Supabase dashboard, click **Connect**, then choose **Session pooler**. Copy that URI. It uses port **5432**, a host ending in `pooler.supabase.com`, and the user `postgres.<project-ref>`. Do not copy the direct connection, and do not copy the transaction pooler on port **6543**. Replace `[YOUR-DATABASE-PASSWORD]` with the database password. If a character in the password is reserved in a URI (`&`, `#`, `?`, or a space), percent-encode it. Keep `sslmode=require` if the dialog includes it.
+
+Paste that string into `.env.production` as `DATABASE_URL`, and set the same value on the API host. Leave the local `.env` `DATABASE_URL` pointed at Docker. `TEST_DATABASE_URL` stays on `expensepilot_test`. The migration files create tables only. They do not copy local expenses.
+
+The API applies `api/migrations` when it starts. `python -m app.db` runs the same step for whichever `DATABASE_URL` is in the environment. Run it against production only after `.env.production` is filled, and do not export the local database into Supabase.
+
 ## Deployment
 
-Vercel hosts the web app. Render or Railway hosts the API. Set the variables in each host's dashboard. Do not commit `.env`.
+Vercel hosts the web app. Render or Railway hosts the API. Set the variables in each host's dashboard. Do not commit `.env` or `.env.production`.
 
 Web, with the Vercel project root set to `web`:
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
 - `API_URL` set to the public API origin, such as `https://expensepilot-api.onrender.com`
-- `MCP_PUBLIC_URL` set to `https://<api-host>/mcp` when that differs from `API_URL/mcp`
+- `MCP_PUBLIC_URL` set to `https://<api-host>/mcp`
 
-API on Render: apply `render.yaml` from the repository root. The service builds `api/Dockerfile`, listens on `PORT`, and checks `/health`. Set `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_JWT_SECRET` (empty for ES256 or RS256), and `CORS_ORIGINS` to the Vercel origin.
+In Supabase, open **Authentication → URL Configuration**. Set the site URL to the Vercel origin. Add `https://<name>.vercel.app/**` to the redirect URLs, and keep the localhost entries used for development.
 
-API on Railway: create the service with its root directory set to `api`. `api/railway.toml` builds the Dockerfile there. Set the same variables. The container reads `PORT`.
+API on Render: apply `render.yaml` from the repository root. The service builds `api/Dockerfile`, listens on `0.0.0.0` and `PORT`, and checks `/health`. Set:
 
-Use one API replica. A Streamable HTTP session stays in that process. Use the `postgres` database role. Row level security is on and no policies are granted to `anon` or `authenticated`, so the Data API cannot read these tables. The API enforces workspace scope itself. Do not add a service-role key or an AI key.
+- `DATABASE_URL` to the session-pooler URI
+- `SUPABASE_URL`
+- `SUPABASE_JWT_SECRET` empty for this ES256 project
+- `CORS_ORIGINS` to the Vercel origin only, such as `https://expensepilot.vercel.app`
 
-Migrations run when the API process starts, against whichever database `DATABASE_URL` points at. `python -m app.db` runs that same step on its own.
+API on Railway: create the service with its root directory set to `api`. `api/railway.toml` builds the Dockerfile there. Set the same variables.
 
-## What is not included
+Use one API replica. A Streamable HTTP session stays in that process. Connect as the `postgres` role through the session pooler. Row level security is on and no policies are granted to `anon` or `authenticated`, so the Data API cannot read these tables. Every expense query is scoped to the workspace in the signed-in token or the hashed connector token. Do not add a service-role key or an AI key.
 
-Supabase credentials are not in this repository. Until `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and the database URL point at your project, registration and login cannot succeed. The expense service, REST API, and MCP server were tested against a local Postgres database.
+## What is not deployed yet
+
+The production database string, the Render or Railway service, and the Vercel project are not configured in this repository. Claude.ai has not called the public MCP endpoint.

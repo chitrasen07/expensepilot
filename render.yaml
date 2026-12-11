@@ -5,6 +5,7 @@ services:
     dockerfilePath: ./api/Dockerfile
     dockerContext: ./api
     healthCheckPath: /health
+    numInstances: 1
     envVars:
       - key: DATABASE_URL
         sync: false
