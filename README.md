@@ -23,7 +23,7 @@ copy .env.example .env
 
 Paste Supabase values into the root `.env`. Projects created after 1 October 2025 sign access tokens with an asymmetric key. Leave `SUPABASE_JWT_SECRET` empty for those. Paste the legacy JWT secret only when the current key on Settings → JWT Keys is HS256. After the URL is set, `python -m app.auth` prints the published algorithms and does not print keys.
 
-The API applies `api/migrations` on startup, locally and in production, and records them in `schema_migrations`. `python -m app.db` applies the same files without serving traffic. Use the Supabase direct connection (host `db.<project-ref>.supabase.co`, port 5432) for `DATABASE_URL`.
+The API applies `api/migrations` on startup, locally and in production, and records them in `schema_migrations`. `python -m app.db` applies the same files without serving traffic. Keep the local `DATABASE_URL` on Docker. Production uses the session-pooler URI described under Production database.
 
 ```powershell
 cd api
