@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    container_name: expensepilot-db
+    environment:
+      POSTGRES_USER: expensepilot
+      POSTGRES_PASSWORD: expensepilot
+      POSTGRES_DB: expensepilot
+    ports:
+      - "55432:5432"
+    volumes:
+      - expensepilot-pg:/var/lib/postgresql/data
+
+volumes:
+  expensepilot-pg:
